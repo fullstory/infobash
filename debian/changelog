@@ -1,7 +1,4 @@
-infobash (3.66) UNRELEASED; urgency=medium
-
-  [ Stefan Lippers-Hollmann ]
-  * NOT RELEASED YET
+infobash (3.66) unstable; urgency=medium
 
   [ Kel Modderman ]
   * show the CPU model, clock and cache size on arm, one line per core

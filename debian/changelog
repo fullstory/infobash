@@ -1,8 +1,8 @@
-infobash (3.67) UNRELEASED; urgency=medium
+infobash (3.67) unstable; urgency=medium
 
-  * NOT RELEASED YET
+  * fix fallback for System on devicetree based devices (OpenWrt).
 
- -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Sun, 13 Dec 2026 04:03:43 +0100
+ -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Sun, 13 Dec 2026 06:17:45 +0100
 
 infobash (3.66) unstable; urgency=medium
 

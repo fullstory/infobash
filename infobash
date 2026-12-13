@@ -4,7 +4,7 @@
 # Tested with Irssi, Xchat, Konversation, BitchX, KSirc, ircII,
 # Gaim/Pidgin, Weechat, KVIrc and Kopete.
 # Copyright (C) 2005-2012 locsmif <ltown2@web.de>
-# Copyright (C) 2008-2024 Stefan Lippers-Hollmann <s.l-h@gmx.de>
+# Copyright (C) 2008-2026 Stefan Lippers-Hollmann <s.l-h@gmx.de>
 
 # Freenode:
 # Many thanks to etorix, Kano, kelmo, slh in alphabetical order 
@@ -250,6 +250,8 @@ do_sysinfo_x86 () {
 	else
 		if [ -n "$product" ]; then
 			echo "$product"
+		elif [ -r /sys/firmware/devicetree/base/model ]; then
+			cat /sys/firmware/devicetree/base/model
 		else
 			return
 		fi

@@ -534,6 +534,12 @@ CPU=($(gawk -F': ' '
 /^model name|^cpu model\t|^cpu\t/ { cpu[nr, "model"] = $NF }
 
 /^cpu MHz|^clock|^BogoMIPS/    {
+	# arm: BogoMIPS is not the clock
+	if (/^BogoMIPS/) {
+		f = "/sys/devices/system/cpu/cpu" nr "/cpufreq/cpuinfo_max_freq"
+		if ((getline khz < f) > 0) { $NF = khz / 1000 }
+		close(f)
+	}
 	if (!min) { 
 		min = $NF
 	} 
@@ -554,6 +560,21 @@ CPU=($(gawk -F': ' '
 END {
 	#if (!nr) { print ",,,"; exit } # <- should this be necessary or should bash handle that
 	for (i = 0; i <= nr; i++) {
+		# arm: no model name or cache size in /proc/cpuinfo
+		if (!cpu[i, "model"]) {
+			if (!lscpu++) {
+				while (("lscpu -p=CPU,MODELNAME 2>/dev/null" | getline l) > 0) {
+					if (l !~ /^#/) { split(l, m, ","); model[m[1]] = m[2] }
+				}
+			}
+			cpu[i, "model"] = model[i]
+		}
+		if (!cpu[i, "cache"]) {
+			for (j = 0; (getline c < (f = "/sys/devices/system/cpu/cpu" i "/cache/index" j "/size")) > 0; j++) {
+				close(f)
+				cpu[i, "cache"] = gensub(/K$/, " KB", 1, c)
+			}
+		}
 		print cpu[i, "model"] "," cpu[i, "speed"] "," cpu[i, "cache"] "," cpu[i, "flags"] "," cpu[i, "bogomips"]
 	}
 	if (!min) { 
@@ -711,6 +732,14 @@ PROC="$(($(ps aux 2>/dev/null | wc -l)-1))"
 UPT=$(uptime | gawk '{ a = gensub(/^.*up *([^,]*).*$/,"\\1","g",$0); gsub(/ /,"",a); print a }')
 
 IFS=$'\n'; GFX=($(gawk -F': ' '/VGA compatible controller/ { print $NF }' <<< "$LSPCI")); IFS="$OIFS"
+# no VGA controller (arm, some laptops): use the DRM devices
+if [[ -z ${GFX[0]} ]]; then
+	for I in /sys/class/drm/card[0-9]*; do
+		[[ $I = *-* || ! -e $I/device/driver ]] && continue
+		COMPAT=$(gawk -F= '/^OF_COMPATIBLE_0=/ { print $2 }' "$I/device/uevent")
+		GFX+=("$(basename "$(readlink "$I/device/driver")")${COMPAT:+ ($COMPAT)}")
+	done
+fi
 for ((I=0;I<${#GFX[@]};I++)); do
 	GFX[I]=$(sanitize NORMALBANS "${GFX[I]}")
 done
@@ -830,14 +859,21 @@ if ((VBL)); then  # (IF VBL > 1)
 	# The above mentioned only emerges when using the debugging markers below
 	##say "CPUTMP=\"***${CPUTMP[@]} $HN+++++++\"----------"
 
-	[[ -z ${CPUTMP[2]} ]] && CPUTMP[2]="unknown"
-
 	CPUNUM="${#CPU[@]}"
 		
-	for ((I=0;I<$CPUNUM;I++)); do
+	for ((I=0;I<$CPUNUM;I+=N)); do
 		IFS=","; CPUTMP=(${CPU[I]}); IFS="$OIFS"
-		if ((CPUNUM > 1)); then
-			CNSTR="${CPUNUM}x"
+		[[ -z ${CPUTMP[2]} ]] && CPUTMP[2]="unknown"
+		# big.LITTLE: one line per model, with its highest clock
+		CLK="${CPUTMP[1]}"
+		for ((N=1;I+N<CPUNUM;N++)); do
+			IFS=","; J=(${CPU[I+N]}); IFS="$OIFS"
+			[[ ${J[0]} = "${CPUTMP[0]}" ]] || break
+			((${J[1]%%[!0-9]*}+0 > ${CLK%%[!0-9]*}+0)) && CLK="${J[1]}"
+		done
+		((N < CPUNUM)) && CPUTMP[1]="$CLK"
+		if ((N > 1)); then
+			CNSTR="${N}x"
 		else
 			unset CNSTR
 		fi
@@ -846,7 +882,6 @@ if ((VBL)); then  # (IF VBL > 1)
 		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2} %s %s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]}" "cache" "flags" "(" "$CPUFLAGS" ")")
 		LNCPU=$(printf "%s ${C1}%s${C2} ${CN}%s${C2} %s ${CN}%s" "$LNCPU" "clocked at" "[" "${CPUTMP[1]} MHz" "]")
 		say "$LNCPU"
-		((CPUNUM > 1)) && break
 	done
 
 
@@ -901,6 +936,23 @@ if ((VBL)); then  # (IF VBL > 1)
 		}
 		' <<< "$LSPCI"))
 		IFS="$OIFS"
+		# NICs not on PCI (arm, USB)
+		for I in /sys/class/net/*/device; do
+			[[ ! -e $I/driver || $(readlink "$I/subsystem") = */pci || $(readlink "$I/../subsystem") = */pci ]] && continue
+			BUS=$(basename "$(readlink "$I/subsystem")")
+			if [[ $BUS = usb ]]; then
+				ID="$(<"$I/../idVendor"):$(<"$I/../idProduct")"
+			else
+				ID=$(gawk -F= '/^(OF_COMPATIBLE_0|SDIO_ID)=/ { print tolower($2) }' "$I/uevent")
+			fi
+			[[ $BUS = usb || $BUS = sdio ]] && BUS="${BUS^^}" || BUS="${BUS^}"
+			case $(gawk -F= '/^DEVTYPE=/ { print $2 }' "${I%/device}/uevent") in
+			wlan)	CLASS="Wireless" ;;
+			"")	[[ $(<"${I%/device}/type") = 1 ]] && CLASS="Ethernet" || CLASS="Network" ;;
+			*)	CLASS="Network" ;;
+			esac
+			LNNET+=("$BUS $CLASS adapter ($(basename "$(readlink "$I/driver")")${ID:+, $ID})")
+		done
 
 		if [[ -n ${LNNET[@]} ]]; then
 			I=0

@@ -1,6 +1,13 @@
 infobash (3.66) UNRELEASED; urgency=medium
 
+  [ Stefan Lippers-Hollmann ]
   * NOT RELEASED YET
+
+  [ Kel Modderman ]
+  * show the CPU model, clock and cache size on arm, one line per core
+    type, and the DRM devices when there is no VGA controller.
+  * list network cards that are not on PCI, such as the SoC's own
+    ethernet on arm and USB adapters.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Mon, 02 Dec 2024 02:02:46 +0100
 

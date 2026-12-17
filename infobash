@@ -512,7 +512,7 @@ else
 fi
 ((${#DISTRO} > 80 && ! CRAP)) && DISTRO="${RED}/etc/${DISTFILE} corrupted, use --crap to override${NORMAL}"
 if [ -r /etc/openwrt_release ]; then
-	DISTRO="$(gawk -F\' '/^DISTRIB_DESCRIPTION/{print $2}' /etc/openwrt_release)"
+	DISTRO="$(gawk -F\' '/^DISTRIB_DESCRIPTION/{d=$2} /^DISTRIB_TARGET/{t=$2} END{print d (t ? " " t : "")}' /etc/openwrt_release)"
 fi
 : ${DISTRO:=Unknown distro o_O}
 

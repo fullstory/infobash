@@ -953,8 +953,10 @@ if ((VBL)); then  # (IF VBL > 1)
 			"")	[[ $(<"${I%/device}/type") = 1 ]] && CLASS="Ethernet" || CLASS="Network" ;;
 			*)	CLASS="Network" ;;
 			esac
-			LNNET+=("$BUS $CLASS adapter ($(basename "$(readlink "$I/driver")")${ID:+, $ID})")
+			NICS+=("$BUS $CLASS adapter ($(basename "$(readlink "$I/driver")")${ID:+, $ID})")
 		done
+		IFS=$'\n' LNNET+=($(printf '%s\n' "${NICS[@]}" | gawk '!n[$0]++ { o[++m] = $0 } END { for (i = 1; i <= m; i++) print (n[o[i]] > 1 ? n[o[i]] "x " : "") o[i] }'))
+		IFS="$OIFS"
 
 		if [[ -n ${LNNET[@]} ]]; then
 			I=0

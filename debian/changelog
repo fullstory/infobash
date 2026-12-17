@@ -5,6 +5,8 @@ infobash (3.69) UNRELEASED; urgency=medium
 
   [ Kel Modderman ]
   * show the OpenWrt target next to the release.
+  * group identical network cards that are not on PCI, as for those on
+    PCI.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Sun, 13 Dec 2026 06:24:33 +0100
 

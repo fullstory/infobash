@@ -894,7 +894,7 @@ if ((VBL)); then  # (IF VBL > 1)
 		LNGFX="${LNGFX}$(echo -ne "${C1}  tty resolution ${CN}(${C2} ${RES} ${CN})")"
 	fi
 
-	say "$LNGFX"
+	[[ -n ${GFX[0]} ]] || ((X)) && say "$LNGFX"
 	I=1 ; while [[ -n ${GFX[I]} && $I -le 3 ]]; do
 		LNGFX=$(printf "${C1}%-${INDENT}s${C2} %s" " " "${GFX[I]}")
 		say "$LNGFX"

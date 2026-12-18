@@ -24,6 +24,8 @@ infobash (3.70) UNRELEASED; urgency=medium
     CPUs, not only the first one.
   * count each device once in the used disk space, btrfs subvolumes and
     bind mounts list the same device many times.
+  * drop the kernel version from the GLX renderer, the first line shows
+    it already.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

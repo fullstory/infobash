@@ -17,6 +17,9 @@ infobash (3.70) UNRELEASED; urgency=medium
     Xwayland instead of X.Org.
   * count every NVMe disk, found by name, as their minor numbers are not
     multiples of 16.
+  * show the CPU clock as the lowest to the highest clock from cpufreq,
+    per model, on the short line too, so hybrid CPUs show their top
+    clock.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

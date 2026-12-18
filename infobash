@@ -536,25 +536,7 @@ CPU=($(gawk -F': ' '
 
 /^model name|^cpu model\t|^cpu\t/ { cpu[nr, "model"] = $NF }
 
-/^cpu MHz|^clock|^BogoMIPS/    {
-	# arm: BogoMIPS is not the clock
-	if (/^BogoMIPS/) {
-		f = "/sys/devices/system/cpu/cpu" nr "/cpufreq/cpuinfo_max_freq"
-		ok = (getline khz < f) > 0
-		close(f)
-		if (!ok) { next }
-		$NF = khz / 1000
-	}
-	if (!min) { 
-		min = $NF
-	} 
-	else { 
-		if ($NF < min) { min = $NF } 
-	}
-	
-	if ($NF > max) { max = $NF }
-	cpu[nr, "speed"] = $NF
-}
+/^cpu MHz|^clock/ { cpu[nr, "speed"] = $NF }
 
 /^cache size/      { cpu[nr, "cache"] = $NF }
 
@@ -580,17 +562,26 @@ END {
 				cpu[i, "cache"] = gensub(/K$/, " KB", 1, c)
 			}
 		}
+		# cpufreq: the lowest to the highest clock, else the current one
+		f = "/sys/devices/system/cpu/cpu" i "/cpufreq/cpuinfo_"
+		if ((getline lo < (f "min_freq")) > 0 && (getline hi < (f "max_freq")) > 0)
+			cpu[i, "speed"] = int(lo / 1000 + 0.5) "-" int(hi / 1000 + 0.5)
+		close(f "min_freq"); close(f "max_freq")
+		if (split(cpu[i, "speed"], r, "-")) {
+			if (min == "" || r[1] + 0 < min + 0) min = r[1]
+			if (r[n = length(r)] + 0 > max + 0) max = r[n]
+		}
 		print cpu[i, "model"] "," cpu[i, "speed"] "," cpu[i, "cache"] "," cpu[i, "flags"] "," cpu[i, "bogomips"]
 	}
-	if (!min) { 
+	if (min == "") { 
 		print "not found"
 		exit 
 	}
 	if (min != max) { 
-		printf("Min:%s%s Max:%s%s\n", min, "Mhz", max, "Mhz") 
+		printf("%s - %s MHz\n", min, max) 
 	}
 	else { 
-		printf("%s %s\n", max, "Mhz") 
+		printf("%s MHz\n", max) 
 	}
 }
 ' /proc/cpuinfo))
@@ -884,14 +875,17 @@ if ((VBL)); then  # (IF VBL > 1)
 		
 	for ((I=0;I<$CPUNUM;I+=N)); do
 		IFS=","; CPUTMP=(${CPU[I]}); IFS="$OIFS"
-		# big.LITTLE: one line per model, with its highest clock
+		# one line per model, from the lowest to the highest clock of its cores
 		CLK="${CPUTMP[1]}"
 		for ((N=1;I+N<CPUNUM;N++)); do
 			IFS=","; J=(${CPU[I+N]}); IFS="$OIFS"
 			[[ ${J[0]} = "${CPUTMP[0]}" ]] || break
-			((${J[1]%%[!0-9]*}+0 > ${CLK%%[!0-9]*}+0)) && CLK="${J[1]}"
+			[[ $CLK = *-* && ${J[1]} = *-* ]] || continue
+			((${J[1]%-*} < ${CLK%-*})) && CLK="${J[1]%-*}-${CLK#*-}"
+			((${J[1]#*-} > ${CLK#*-})) && CLK="${CLK%-*}-${J[1]#*-}"
 		done
-		((N < CPUNUM)) && CPUTMP[1]="$CLK"
+		[[ ${CLK%-*} = "${CLK#*-}" ]] && CLK="${CLK#*-}"
+		CPUTMP[1]="${CLK/-/ - }"
 		if ((N > 1)); then
 			CNSTR="${N}x"
 		else

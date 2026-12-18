@@ -20,6 +20,8 @@ infobash (3.70) UNRELEASED; urgency=medium
   * show the CPU clock as the lowest to the highest clock from cpufreq,
     per model, on the short line too, so hybrid CPUs show their top
     clock.
+  * name each CPU model with its count on the short line for big.LITTLE
+    CPUs, not only the first one.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

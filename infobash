@@ -628,6 +628,14 @@ fi
 IFS=","; CPUTMP=(${CPU[0]}); IFS="$OIFS"
 # For the short line
 CPUMODEL="${CPUTUPLE}${CPUTUPLE:+ }${CPUTMP[0]}" 
+# big.LITTLE: each model with its count
+unset CPUMODELS
+for ((I=0;I<${#CPU[@]};I+=N)); do
+	for ((N=1;I+N<${#CPU[@]};N++)); do [[ ${CPU[I+N]%%,*} = "${CPU[I]%%,*}" ]] || break; done
+	((N > 1)) && CNSTR="${N}x " || unset CNSTR
+	CPUMODELS="${CPUMODELS}${CPUMODELS:+ + }${CNSTR}${CPU[I]%%,*}"
+done
+((N < ${#CPU[@]})) && CPUMODEL="$CPUMODELS"
 CPUCLOCK="${CPUFREQ#not found}"             #"${CPU[${#CPU[@]}-1]}"	
 CPUFLAGS="${CPUTMP[3]}"
 # ht = Intel Hyper-Threading

@@ -1,7 +1,4 @@
-infobash (3.69) UNRELEASED; urgency=medium
-
-  [ Stefan Lippers-Hollmann ]
-  * NOT RELEASED YET
+infobash (3.69) unstable; urgency=medium
 
   [ Kel Modderman ]
   * show the OpenWrt target next to the release.

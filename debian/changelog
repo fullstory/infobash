@@ -22,6 +22,8 @@ infobash (3.70) UNRELEASED; urgency=medium
     clock.
   * name each CPU model with its count on the short line for big.LITTLE
     CPUs, not only the first one.
+  * count each device once in the used disk space, btrfs subvolumes and
+    bind mounts list the same device many times.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

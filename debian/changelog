@@ -28,6 +28,8 @@ infobash (3.70) UNRELEASED; urgency=medium
     it already.
   * show the Mesa version as the GLX version, the direct rendering value
     took its place before.
+  * show the used disk space against the size of the filesystems, not of
+    the disks, so RAID and LVM are taken into account.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

@@ -539,8 +539,10 @@ CPU=($(gawk -F': ' '
 	# arm: BogoMIPS is not the clock
 	if (/^BogoMIPS/) {
 		f = "/sys/devices/system/cpu/cpu" nr "/cpufreq/cpuinfo_max_freq"
-		if ((getline khz < f) > 0) { $NF = khz / 1000 }
+		ok = (getline khz < f) > 0
 		close(f)
+		if (!ok) { next }
+		$NF = khz / 1000
 	}
 	if (!min) { 
 		min = $NF
@@ -555,7 +557,7 @@ CPU=($(gawk -F': ' '
 
 /^cache size/      { cpu[nr, "cache"] = $NF }
 
-/^flags/      { cpu[nr, "flags"] = $NF }
+/^flags|^Features/ { cpu[nr, "flags"] = $NF }
 
 /^bogomips/   { cpu[nr, "bogomips"] = $NF }
 
@@ -634,7 +636,7 @@ fi
 IFS=","; CPUTMP=(${CPU[0]}); IFS="$OIFS"
 # For the short line
 CPUMODEL="${CPUTUPLE}${CPUTUPLE:+ }${CPUTMP[0]}" 
-CPUCLOCK="$CPUFREQ"             #"${CPU[${#CPU[@]}-1]}"	
+CPUCLOCK="${CPUFREQ#not found}"             #"${CPU[${#CPU[@]}-1]}"	
 CPUFLAGS="${CPUTMP[3]}"
 # ht = Intel Hyper-Threading
 # nx = AMD stack protection extensions
@@ -642,7 +644,10 @@ CPUFLAGS="${CPUTMP[3]}"
 # sse, sse2, pni = sse1,2,3 gfx extensions
 # svm = AMD pacifica virtualization extensions
 # vmx = Intel IVT (vanderpool) virtualization extensions
-CPUFLAGS=$(echo "$CPUFLAGS" | awk '
+# arm: aes = crypto extensions, atomics = LSE atomics, sve, sve2 = scalable vectors
+# arm: bti, paca, mte = branch target, pointer auth, memory tagging
+# arm: neon, vfpv4, lpae = 32-bit SIMD, FPU, large physical addresses
+CPUFLAGS=$(echo "$CPUFLAGS" | awk -v arch="$(uname -m)" '
 BEGIN {
         RS=" "
         ssel["sse"] = 1
@@ -652,7 +657,7 @@ BEGIN {
 	sses[2] = "sse2"
 	sses[3] = "sse3"
 }
-/^(ht|nx|lm|svm|vmx)$/ {
+/^(ht|nx|lm|svm|vmx|atomics|sve2?|bti|paca|mte|neon|vfpv4|lpae)$/ || (arch ~ /^(arm|aarch64)/ && /^aes$/) {
         if (s) { s = s " " $0 }
         else { s = $0 }
 }
@@ -882,7 +887,7 @@ if ((VBL)); then  # (IF VBL > 1)
 		((I)) && CTITLE=" " || CTITLE="CPU Info"
 		LNCPU=$(printf "${C1}%-${INDENT}s${C2} %s" "$CTITLE" "${CNSTR}${CNSTR:+ }${CPUTMP[0]}")
 		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2} %s %s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]}" "cache" "flags" "(" "$CPUFLAGS" ")")
-		LNCPU=$(printf "%s ${C1}%s${C2} ${CN}%s${C2} %s ${CN}%s" "$LNCPU" "clocked at" "[" "${CPUTMP[1]} MHz" "]")
+		[[ -n ${CPUTMP[1]} ]] && LNCPU=$(printf "%s ${C1}%s${C2} ${CN}%s${C2} %s ${CN}%s" "$LNCPU" "clocked at" "[" "${CPUTMP[1]} MHz" "]")
 		say "$LNCPU"
 	done
 
@@ -945,7 +950,7 @@ if ((VBL)); then  # (IF VBL > 1)
 			if [[ $BUS = usb ]]; then
 				ID="$(<"$I/../idVendor"):$(<"$I/../idProduct")"
 			else
-				ID=$(gawk -F= '/^(OF_COMPATIBLE_0|SDIO_ID)=/ { print tolower($2) }' "$I/uevent")
+				ID=$(gawk -F= '/^OF_COMPATIBLE_0=/ { o = $2 } /^SDIO_ID=/ { s = $2 } END { print tolower(o ? o : s) }' "$I/uevent")
 			fi
 			[[ $BUS = usb || $BUS = sdio ]] && BUS="${BUS^^}" || BUS="${BUS^}"
 			case $(gawk -F= '/^DEVTYPE=/ { print $2 }' "${I%/device}/uevent") in
@@ -994,7 +999,7 @@ else # (IF VBL > 1 ... ELSE)
 		((BGBLACK)) && { for I in C1 C2 CN ; do [[ "${!I}" = "$NORMAL" ]] && declare $I="${!I}15,1" || declare $I="${!I},1" ; done ; }
 		#C1="${C1},1"; C2="${C2},1"; CN="${CN},1"
 	fi
-	LNSHORT=$(echo -ne "${C1}CPU${CN}[${C2}${FL2}${FL1}${CPUMODEL} clocked at ${CPUCLOCK}${FL1}${CN}]  ${C1}Kernel${CN}[${C2}${FL2}${FL1}${OSKERN}${FL1}${CN}]")
+	LNSHORT=$(echo -ne "${C1}CPU${CN}[${C2}${FL2}${FL1}${CPUMODEL}${CPUCLOCK:+ clocked at ${CPUCLOCK}}${FL1}${CN}]  ${C1}Kernel${CN}[${C2}${FL2}${FL1}${OSKERN}${FL1}${CN}]")
 	LNSHORT=$(echo -ne "${LNSHORT}  ${C1}Up${CN}[${C2}${FL2}${FL1}${UPT}${FL1}${CN}]  ${C1}Mem${CN}[${C2}${FL2}${FL1}${MEM}${FL1}${CN}]")
 	LNSHORT=$(echo -ne "${LNSHORT}  ${C1}HDD${CN}[${C2}${FL2}${FL1}${HDD}($HDDUSG)${FL1}${CN}]  ${C1}Procs${CN}[${C2}${FL2}${FL1}${PROC}${FL1}${CN}]")
 	((SHOWIRC)) && LNSHORT="${LNSHORT}$(echo -ne "  ${C1}Client${CN}[${C2}${IRC}${IRCV}${CN}]")"

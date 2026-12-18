@@ -7,6 +7,8 @@ infobash (3.70) UNRELEASED; urgency=medium
   * bump embedded version number to 3.70.
   * count eMMC and SD cards as disks, with their name as the model, and
     count /rom and /overlay as used space on OpenWrt.
+  * show the flash size from the MTD partitions when no disk is found,
+    and show sizes below 1 GB in MB.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

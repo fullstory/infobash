@@ -10,6 +10,8 @@ infobash (3.69) UNRELEASED; urgency=medium
   * bump embedded version number to 3.69.
   * skip the Videocard line when no videocard is found and X is not
     running.
+  * leave out the CPU clock when cpufreq does not report one, instead of
+    showing BogoMIPS (not the clock on ARM).
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Sun, 13 Dec 2026 06:24:33 +0100
 

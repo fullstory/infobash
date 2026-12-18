@@ -812,7 +812,7 @@ if ((X)); then
 	[[ $WAYLAND ]] && XVER="$WAYLAND, $XVER"
 
 	IFS=$'\n'
-	GLX=($(glxinfo | gawk -F ': ' -v rel="$(uname -r)" '
+	mapfile -t GLX < <(glxinfo | gawk -F ': ' -v rel="$(uname -r)" '
 	function join(arr, sep) {
 		s=""
 		i=flag=0
@@ -837,13 +837,13 @@ if ((X)); then
 		}
 		$2 && a[$2] 
 	} 
-	/opengl version/ && (f || $2 !~ /mesa/) { $2 && b[$2] } 
+	/opengl version/ { sub(/ \([^)]*profile\)/, "", $2); $2 && b[$2] } 
 	/direct rendering/ { $2 && c[$2] } 
 	
 	END { 
 		printf("%s\n%s\n%s\n", join(a,", "), join(b,", "), join(c,", "))
 	}
-	'))
+	')
 	IFS="$OIFS"
 	GLXR="${GLX[0]}"; GLXV="${GLX[1]}"; GLXDR="${GLX[2]}"
 

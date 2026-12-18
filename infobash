@@ -702,7 +702,7 @@ fi
 ##say "$HDDMOD" ; exit
 ((CAP)) && HDDCAP1="$CAP"
 # See http://lanana.org/docs/device-list/devices-2.6+.txt for major numbers used below
-HDDCAP2=$(gawk '$1 ~ /^(3|22|33|8|259)$/ && $2 % 16 == 0 || $4 ~ /^mmcblk[0-9]+$/ {size+=$3} END {printf("%d\n",size)}' /proc/partitions)
+HDDCAP2=$(gawk '$1 ~ /^(3|22|33|8)$/ && $2 % 16 == 0 || $4 ~ /^(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$/ {size+=$3} END {printf("%d\n",size)}' /proc/partitions)
 
 # no disk: flash, from the MTD partitions that are not inside another
 if ((!HDDCAP1 && !HDDCAP2)); then

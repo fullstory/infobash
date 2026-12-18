@@ -15,6 +15,8 @@ infobash (3.70) UNRELEASED; urgency=medium
   * drop the @ left over from the clock in Intel CPU names.
   * show Wayland and the desktop on the Videocard line, and name
     Xwayland instead of X.Org.
+  * count every NVMe disk, found by name, as their minor numbers are not
+    multiples of 16.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

@@ -46,7 +46,7 @@ DEBUG=0		# Set levels from 1-10
 
 SELF="Infobash"
 SELF_LC=$(echo "$SELF" | tr '[A-Z]' '[a-z]')
-MYVERSION="$SELF v3.68"
+MYVERSION="$SELF v3.69"
 LC_ALL="C"	# Make sure every program speaks English.
 export LC_ALL 
 OIFS="$IFS"	# Backup the current Internal Field Seperator
@@ -512,7 +512,7 @@ else
 fi
 ((${#DISTRO} > 80 && ! CRAP)) && DISTRO="${RED}/etc/${DISTFILE} corrupted, use --crap to override${NORMAL}"
 if [ -r /etc/openwrt_release ]; then
-	DISTRO="$(gawk -F\' '/^DISTRIB_DESCRIPTION/{print $2}' /etc/openwrt_release)"
+	DISTRO="$(gawk -F\' '/^DISTRIB_DESCRIPTION/{d=$2} /^DISTRIB_TARGET/{t=$2} END{print d (t ? " " t : "")}' /etc/openwrt_release)"
 fi
 : ${DISTRO:=Unknown distro o_O}
 
@@ -894,7 +894,7 @@ if ((VBL)); then  # (IF VBL > 1)
 		LNGFX="${LNGFX}$(echo -ne "${C1}  tty resolution ${CN}(${C2} ${RES} ${CN})")"
 	fi
 
-	say "$LNGFX"
+	[[ -n ${GFX[0]} ]] || ((X)) && say "$LNGFX"
 	I=1 ; while [[ -n ${GFX[I]} && $I -le 3 ]]; do
 		LNGFX=$(printf "${C1}%-${INDENT}s${C2} %s" " " "${GFX[I]}")
 		say "$LNGFX"
@@ -953,8 +953,10 @@ if ((VBL)); then  # (IF VBL > 1)
 			"")	[[ $(<"${I%/device}/type") = 1 ]] && CLASS="Ethernet" || CLASS="Network" ;;
 			*)	CLASS="Network" ;;
 			esac
-			LNNET+=("$BUS $CLASS adapter ($(basename "$(readlink "$I/driver")")${ID:+, $ID})")
+			NICS+=("$BUS $CLASS adapter ($(basename "$(readlink "$I/driver")")${ID:+, $ID})")
 		done
+		IFS=$'\n' LNNET+=($(printf '%s\n' "${NICS[@]}" | gawk '!n[$0]++ { o[++m] = $0 } END { for (i = 1; i <= m; i++) print (n[o[i]] > 1 ? n[o[i]] "x " : "") o[i] }'))
+		IFS="$OIFS"
 
 		if [[ -n ${LNNET[@]} ]]; then
 			I=0

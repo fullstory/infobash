@@ -1,7 +1,4 @@
-infobash (3.70) UNRELEASED; urgency=medium
-
-  [ Stefan Lippers-Hollmann ]
-  * NOT RELEASED YET
+infobash (3.70) unstable; urgency=medium
 
   [ Kel Modderman ]
   * bump embedded version number to 3.70.

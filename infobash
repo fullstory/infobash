@@ -881,7 +881,6 @@ if ((VBL)); then  # (IF VBL > 1)
 		
 	for ((I=0;I<$CPUNUM;I+=N)); do
 		IFS=","; CPUTMP=(${CPU[I]}); IFS="$OIFS"
-		[[ -z ${CPUTMP[2]} ]] && CPUTMP[2]="unknown"
 		# big.LITTLE: one line per model, with its highest clock
 		CLK="${CPUTMP[1]}"
 		for ((N=1;I+N<CPUNUM;N++)); do
@@ -897,7 +896,7 @@ if ((VBL)); then  # (IF VBL > 1)
 		fi
 		((I)) && CTITLE=" " || CTITLE="CPU Info"
 		LNCPU=$(printf "${C1}%-${INDENT}s${C2} %s" "$CTITLE" "${CNSTR}${CNSTR:+ }${CPUTMP[0]}")
-		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2} %s %s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]}" "cache" "flags" "(" "$CPUFLAGS" ")")
+		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2}%s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]:+ ${CPUTMP[2]} cache}" "flags" "(" "$CPUFLAGS" ")")
 		[[ -n ${CPUTMP[1]} ]] && LNCPU=$(printf "%s ${C1}%s${C2} ${CN}%s${C2} %s ${CN}%s" "$LNCPU" "clocked at" "[" "${CPUTMP[1]} MHz" "]")
 		say "$LNCPU"
 	done

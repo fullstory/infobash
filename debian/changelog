@@ -11,6 +11,7 @@ infobash (3.70) UNRELEASED; urgency=medium
     and show sizes below 1 GB in MB.
   * count /dev/dm-N in the used disk space, df shows LUKS and LVM
     volumes that way.
+  * leave out the CPU cache when its size is unknown.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

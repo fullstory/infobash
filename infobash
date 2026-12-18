@@ -440,6 +440,7 @@ sanitize () {
 
 # Detect X and set variable "X" accordingly
 [[ $DISPLAY ]] && X=1 
+[[ $WAYLAND_DISPLAY ]] && WAYLAND="Wayland${XDG_CURRENT_DESKTOP:+ ${XDG_CURRENT_DESKTOP##*:}}"
 
 # Fallback paths put into $XPATH; This might, among others, help on gentoo.
 # Now, create a difference of $PATH and $XPATH and add that to $PATH:
@@ -807,7 +808,9 @@ if ((X)); then
 	#X -version 2>&1 | gawk '/^X Window System Version/ { print $5 }'
 	#This method could be used in the future to detect X when X is not running,
 	#however currently infobash ignores X checks when X is not found.
+	xdpyinfo | grep -qw XWAYLAND && XVENDOR="Xwayland"
 	XVER="$XVENDOR $XVERNUM"
+	[[ $WAYLAND ]] && XVER="$WAYLAND, $XVER"
 
 	IFS=$'\n'
 	GLX=($(glxinfo | gawk -F ': ' '
@@ -905,6 +908,8 @@ if ((VBL)); then  # (IF VBL > 1)
 	LNGFX=$(printf "${C1}%-${INDENT}s${C2} %s" "Videocard" "${GFX[0]}")
 	if ((X)); then
 		LNGFX="${LNGFX}$(echo -ne "${C1}  $XVER  ${CN}[${C2} ${RES} ${CN}]")"
+	elif [[ $WAYLAND ]]; then
+		LNGFX="${LNGFX}$(echo -ne "${C1}  $WAYLAND${CN}")"
 	else
 		LNGFX="${LNGFX}$(echo -ne "${C1}  tty resolution ${CN}(${C2} ${RES} ${CN})")"
 	fi

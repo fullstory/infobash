@@ -13,6 +13,8 @@ infobash (3.70) UNRELEASED; urgency=medium
     volumes that way.
   * leave out the CPU cache when its size is unknown.
   * drop the @ left over from the clock in Intel CPU names.
+  * show Wayland and the desktop on the Videocard line, and name
+    Xwayland instead of X.Org.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

@@ -14,6 +14,8 @@ infobash (3.69) UNRELEASED; urgency=medium
     showing BogoMIPS (not the clock on ARM).
   * show one ID for SDIO network cards, the device tree name before the
     SDIO ID, so the line is not split in two.
+  * show the ARM CPU features that tell cores apart (aes, atomics, sve,
+    sve2, bti, paca, mte, neon, vfpv4, lpae) in the CPU flags.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Sun, 13 Dec 2026 06:24:33 +0100
 

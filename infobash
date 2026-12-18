@@ -557,7 +557,7 @@ CPU=($(gawk -F': ' '
 
 /^cache size/      { cpu[nr, "cache"] = $NF }
 
-/^flags/      { cpu[nr, "flags"] = $NF }
+/^flags|^Features/ { cpu[nr, "flags"] = $NF }
 
 /^bogomips/   { cpu[nr, "bogomips"] = $NF }
 
@@ -644,7 +644,10 @@ CPUFLAGS="${CPUTMP[3]}"
 # sse, sse2, pni = sse1,2,3 gfx extensions
 # svm = AMD pacifica virtualization extensions
 # vmx = Intel IVT (vanderpool) virtualization extensions
-CPUFLAGS=$(echo "$CPUFLAGS" | awk '
+# arm: aes = crypto extensions, atomics = LSE atomics, sve, sve2 = scalable vectors
+# arm: bti, paca, mte = branch target, pointer auth, memory tagging
+# arm: neon, vfpv4, lpae = 32-bit SIMD, FPU, large physical addresses
+CPUFLAGS=$(echo "$CPUFLAGS" | awk -v arch="$(uname -m)" '
 BEGIN {
         RS=" "
         ssel["sse"] = 1
@@ -654,7 +657,7 @@ BEGIN {
 	sses[2] = "sse2"
 	sses[3] = "sse3"
 }
-/^(ht|nx|lm|svm|vmx)$/ {
+/^(ht|nx|lm|svm|vmx|atomics|sve2?|bti|paca|mte|neon|vfpv4|lpae)$/ || (arch ~ /^(arm|aarch64)/ && /^aes$/) {
         if (s) { s = s " " $0 }
         else { s = $0 }
 }

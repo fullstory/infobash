@@ -46,7 +46,7 @@ DEBUG=0		# Set levels from 1-10
 
 SELF="Infobash"
 SELF_LC=$(echo "$SELF" | tr '[A-Z]' '[a-z]')
-MYVERSION="$SELF v3.69"
+MYVERSION="$SELF v3.70"
 LC_ALL="C"	# Make sure every program speaks English.
 export LC_ALL 
 OIFS="$IFS"	# Backup the current Internal Field Seperator
@@ -82,7 +82,7 @@ FL2=''
 # user@host $ ARR=($'\x01'"one two" three four); echo ${ARR[0]} | hd -v
 # 00000000  01 01 6f 6e 65 20 74 77  6f 0a                    |..one two.|
 NORMALBANS=(corporation communications technologies technology group and subsidiaries $'\2'"\<ltd\>" ltd. $'\2'"\<inc\>" inc. $'\2'\<co\> co. "(tm)" "(r)" $'\2'"\(rev ..\)")
-CPUBANS=(cpu processor $'\2'"[0-9.]+ *[MmGg][Hh][Zz]")
+CPUBANS=(cpu processor $'\2'"(@ *)?[0-9.]+ *[MmGg][Hh][Zz]")
 XPATH="/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin" # Extra path variable to make execute failures less likely, merged below
 PARAMLIMIT=30	# This is a variable that controls how many parameters infobash will parse in a /proc/<pid>/cmdline file before stopping.
 CRAP=0		# New parameter
@@ -440,6 +440,7 @@ sanitize () {
 
 # Detect X and set variable "X" accordingly
 [[ $DISPLAY ]] && X=1 
+[[ $WAYLAND_DISPLAY ]] && WAYLAND="Wayland${XDG_CURRENT_DESKTOP:+ ${XDG_CURRENT_DESKTOP##*:}}"
 
 # Fallback paths put into $XPATH; This might, among others, help on gentoo.
 # Now, create a difference of $PATH and $XPATH and add that to $PATH:
@@ -535,25 +536,7 @@ CPU=($(gawk -F': ' '
 
 /^model name|^cpu model\t|^cpu\t/ { cpu[nr, "model"] = $NF }
 
-/^cpu MHz|^clock|^BogoMIPS/    {
-	# arm: BogoMIPS is not the clock
-	if (/^BogoMIPS/) {
-		f = "/sys/devices/system/cpu/cpu" nr "/cpufreq/cpuinfo_max_freq"
-		ok = (getline khz < f) > 0
-		close(f)
-		if (!ok) { next }
-		$NF = khz / 1000
-	}
-	if (!min) { 
-		min = $NF
-	} 
-	else { 
-		if ($NF < min) { min = $NF } 
-	}
-	
-	if ($NF > max) { max = $NF }
-	cpu[nr, "speed"] = $NF
-}
+/^cpu MHz|^clock/ { cpu[nr, "speed"] = $NF }
 
 /^cache size/      { cpu[nr, "cache"] = $NF }
 
@@ -579,17 +562,26 @@ END {
 				cpu[i, "cache"] = gensub(/K$/, " KB", 1, c)
 			}
 		}
+		# cpufreq: the lowest to the highest clock, else the current one
+		f = "/sys/devices/system/cpu/cpu" i "/cpufreq/cpuinfo_"
+		if ((getline lo < (f "min_freq")) > 0 && (getline hi < (f "max_freq")) > 0)
+			cpu[i, "speed"] = int(lo / 1000 + 0.5) "-" int(hi / 1000 + 0.5)
+		close(f "min_freq"); close(f "max_freq")
+		if (split(cpu[i, "speed"], r, "-")) {
+			if (min == "" || r[1] + 0 < min + 0) min = r[1]
+			if (r[n = length(r)] + 0 > max + 0) max = r[n]
+		}
 		print cpu[i, "model"] "," cpu[i, "speed"] "," cpu[i, "cache"] "," cpu[i, "flags"] "," cpu[i, "bogomips"]
 	}
-	if (!min) { 
+	if (min == "") { 
 		print "not found"
 		exit 
 	}
 	if (min != max) { 
-		printf("Min:%s%s Max:%s%s\n", min, "Mhz", max, "Mhz") 
+		printf("%s - %s MHz\n", min, max) 
 	}
 	else { 
-		printf("%s %s\n", max, "Mhz") 
+		printf("%s MHz\n", max) 
 	}
 }
 ' /proc/cpuinfo))
@@ -636,6 +628,14 @@ fi
 IFS=","; CPUTMP=(${CPU[0]}); IFS="$OIFS"
 # For the short line
 CPUMODEL="${CPUTUPLE}${CPUTUPLE:+ }${CPUTMP[0]}" 
+# big.LITTLE: each model with its count
+unset CPUMODELS
+for ((I=0;I<${#CPU[@]};I+=N)); do
+	for ((N=1;I+N<${#CPU[@]};N++)); do [[ ${CPU[I+N]%%,*} = "${CPU[I]%%,*}" ]] || break; done
+	((N > 1)) && CNSTR="${N}x " || unset CNSTR
+	CPUMODELS="${CPUMODELS}${CPUMODELS:+ + }${CNSTR}${CPU[I]%%,*}"
+done
+((N < ${#CPU[@]})) && CPUMODEL="$CPUMODELS"
 CPUCLOCK="${CPUFREQ#not found}"             #"${CPU[${#CPU[@]}-1]}"	
 CPUFLAGS="${CPUTMP[3]}"
 # ht = Intel Hyper-Threading
@@ -694,33 +694,45 @@ if [[ -z $HDDMOD ]]; then
 		(($(<"$I/removable"))) && continue
 		 # HDD_SIZE = $(($(<"$I/size")*512/1000**3))
 		[[ -r $I/device/model ]] && HDDMOD="${HDDMOD}${HDDMOD:+,}$(eat $I/device/model)"
+		[[ ${I##*/} =~ ^mmcblk[0-9]+$ ]] && HDDMOD="${HDDMOD}${HDDMOD:+,}$(eat $I/device/name)"
 	done
 fi
 
 ##say "$HDDMOD" ; exit
 ((CAP)) && HDDCAP1="$CAP"
 # See http://lanana.org/docs/device-list/devices-2.6+.txt for major numbers used below
-HDDCAP2=$(gawk '$1 ~ /^(3|22|33|8|259)$/ && $2 % 16 == 0 {size+=$3} END {printf("%d\n",size)}' /proc/partitions)
+HDDCAP2=$(gawk '$1 ~ /^(3|22|33|8)$/ && $2 % 16 == 0 || $4 ~ /^(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$/ {size+=$3} END {printf("%d\n",size)}' /proc/partitions)
+
+# no disk: flash, from the MTD partitions that are not inside another
+if ((!HDDCAP1 && !HDDCAP2)); then
+	for I in /sys/class/mtd/mtd*[0-9]; do
+		[[ $(readlink -f "$I/..") = */mtd ]] || continue
+		((MTD+=$(<"$I/size")))
+		[[ ,$HDDMOD, = *,$(<"$I/type"),* ]] || HDDMOD="${HDDMOD}${HDDMOD:+,}$(<"$I/type")"
+	done
+	HDDCAP3=$((MTD/1024))
+fi
 
 ##say "HDDCAP1=\"$HDDCAP1\"  HDDCAP2=\"$HDDCAP2"" ; exit
 HDD=0 ; for I in ${!HDDCAP*}; do [[ ${!I} -gt $HDD ]] && HDD="${!I}" ; done 
 if ((HDD)); then
-	HDDUSG=$(df | gawk '
+	IFS=' ' read -r HDDUSG HDDFS <<< "$(df | gawk '
 	p { 
-		if (/^\/dev\/(mapper\/|[hs]d[a-z][0-9]+)|nvme[0-9]+n[0-9]+p[0-9]+/) { 
+		if ((/^\/dev\/(mapper\/|dm-[0-9]+|[hs]d[a-z][0-9]+)|nvme[0-9]+n[0-9]+p[0-9]+|mmcblk[0-9]+p[0-9]+/ || $NF ~ /^\/(rom|overlay)$/) && !seen[$1]++) { 
 			if (NF == 1) { 
 				getline 
-				if (NF == 5) { c += $2 } 
+				if (NF == 5) { c += $2; t += $1 } 
 				else next 
 			} 
-			else if (NF == 6) { c += $3 } 
+			else if (NF == 6) { c += $3; t += $2 } 
 		} 
 	} 
 	/^Filesystem/ { p++ } 
-	END { print c }
-	')
-	HDDUSG="$((HDDUSG*100/HDD))%used"
-	HDD="$(($HDD*1024/1000**3))GB"
+	END { print c + 0, t + 0 }
+	')"
+	((HDDFS)) || HDDFS="$HDD"
+	HDDUSG="$((HDDUSG*100/HDDFS))%used"
+	((HDD*1024 >= 1000**3)) && HDD="$((HDD*1024/1000**3))GB" || HDD="$((HDD*1024/1000**2))MB"
 else
 	unset HDDUSG
 	HDD="unknown.."
@@ -796,10 +808,12 @@ if ((X)); then
 	#X -version 2>&1 | gawk '/^X Window System Version/ { print $5 }'
 	#This method could be used in the future to detect X when X is not running,
 	#however currently infobash ignores X checks when X is not found.
+	xdpyinfo | grep -qw XWAYLAND && XVENDOR="Xwayland"
 	XVER="$XVENDOR $XVERNUM"
+	[[ $WAYLAND ]] && XVER="$WAYLAND, $XVER"
 
 	IFS=$'\n'
-	GLX=($(glxinfo | gawk -F ': ' '
+	mapfile -t GLX < <(glxinfo | gawk -F ': ' -v rel="$(uname -r)" '
 	function join(arr, sep) {
 		s=""
 		i=flag=0
@@ -813,6 +827,7 @@ if ((X)); then
 	BEGIN { IGNORECASE=1 } 
 	
 	/opengl renderer/ { 
+		if (i = index($2, ", " rel ")")) $2 = substr($2, 1, i - 1) ")"
 		if ($2 ~ /mesa/) {
 			# Allow r300 et al, but not the rest
 			if ($2 ~ / r[3-9][0-9][0-9] /) { 
@@ -823,13 +838,13 @@ if ((X)); then
 		}
 		$2 && a[$2] 
 	} 
-	/opengl version/ && (f || $2 !~ /mesa/) { $2 && b[$2] } 
+	/opengl version/ { sub(/ \([^)]*profile\)/, "", $2); $2 && b[$2] } 
 	/direct rendering/ { $2 && c[$2] } 
 	
 	END { 
 		printf("%s\n%s\n%s\n", join(a,", "), join(b,", "), join(c,", "))
 	}
-	'))
+	')
 	IFS="$OIFS"
 	GLXR="${GLX[0]}"; GLXV="${GLX[1]}"; GLXDR="${GLX[2]}"
 
@@ -870,15 +885,17 @@ if ((VBL)); then  # (IF VBL > 1)
 		
 	for ((I=0;I<$CPUNUM;I+=N)); do
 		IFS=","; CPUTMP=(${CPU[I]}); IFS="$OIFS"
-		[[ -z ${CPUTMP[2]} ]] && CPUTMP[2]="unknown"
-		# big.LITTLE: one line per model, with its highest clock
+		# one line per model, from the lowest to the highest clock of its cores
 		CLK="${CPUTMP[1]}"
 		for ((N=1;I+N<CPUNUM;N++)); do
 			IFS=","; J=(${CPU[I+N]}); IFS="$OIFS"
 			[[ ${J[0]} = "${CPUTMP[0]}" ]] || break
-			((${J[1]%%[!0-9]*}+0 > ${CLK%%[!0-9]*}+0)) && CLK="${J[1]}"
+			[[ $CLK = *-* && ${J[1]} = *-* ]] || continue
+			((${J[1]%-*} < ${CLK%-*})) && CLK="${J[1]%-*}-${CLK#*-}"
+			((${J[1]#*-} > ${CLK#*-})) && CLK="${CLK%-*}-${J[1]#*-}"
 		done
-		((N < CPUNUM)) && CPUTMP[1]="$CLK"
+		[[ ${CLK%-*} = "${CLK#*-}" ]] && CLK="${CLK#*-}"
+		CPUTMP[1]="${CLK/-/ - }"
 		if ((N > 1)); then
 			CNSTR="${N}x"
 		else
@@ -886,7 +903,7 @@ if ((VBL)); then  # (IF VBL > 1)
 		fi
 		((I)) && CTITLE=" " || CTITLE="CPU Info"
 		LNCPU=$(printf "${C1}%-${INDENT}s${C2} %s" "$CTITLE" "${CNSTR}${CNSTR:+ }${CPUTMP[0]}")
-		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2} %s %s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]}" "cache" "flags" "(" "$CPUFLAGS" ")")
+		[[ $VBL -ge 3 ]] && LNCPU=$(printf "%s${C2}%s ${C1}%s${CN}%s${C2} %s ${CN}%s" "$LNCPU" "${CPUTMP[2]:+ ${CPUTMP[2]} cache}" "flags" "(" "$CPUFLAGS" ")")
 		[[ -n ${CPUTMP[1]} ]] && LNCPU=$(printf "%s ${C1}%s${C2} ${CN}%s${C2} %s ${CN}%s" "$LNCPU" "clocked at" "[" "${CPUTMP[1]} MHz" "]")
 		say "$LNCPU"
 	done
@@ -895,6 +912,8 @@ if ((VBL)); then  # (IF VBL > 1)
 	LNGFX=$(printf "${C1}%-${INDENT}s${C2} %s" "Videocard" "${GFX[0]}")
 	if ((X)); then
 		LNGFX="${LNGFX}$(echo -ne "${C1}  $XVER  ${CN}[${C2} ${RES} ${CN}]")"
+	elif [[ $WAYLAND ]]; then
+		LNGFX="${LNGFX}$(echo -ne "${C1}  $WAYLAND${CN}")"
 	else
 		LNGFX="${LNGFX}$(echo -ne "${C1}  tty resolution ${CN}(${C2} ${RES} ${CN})")"
 	fi

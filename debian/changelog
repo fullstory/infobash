@@ -1,6 +1,35 @@
 infobash (3.70) UNRELEASED; urgency=medium
 
+  [ Stefan Lippers-Hollmann ]
   * NOT RELEASED YET
+
+  [ Kel Modderman ]
+  * bump embedded version number to 3.70.
+  * count eMMC and SD cards as disks, with their name as the model, and
+    count /rom and /overlay as used space on OpenWrt.
+  * show the flash size from the MTD partitions when no disk is found,
+    and show sizes below 1 GB in MB.
+  * count /dev/dm-N in the used disk space, df shows LUKS and LVM
+    volumes that way.
+  * leave out the CPU cache when its size is unknown.
+  * drop the @ left over from the clock in Intel CPU names.
+  * show Wayland and the desktop on the Videocard line, and name
+    Xwayland instead of X.Org.
+  * count every NVMe disk, found by name, as their minor numbers are not
+    multiples of 16.
+  * show the CPU clock as the lowest to the highest clock from cpufreq,
+    per model, on the short line too, so hybrid CPUs show their top
+    clock.
+  * name each CPU model with its count on the short line for big.LITTLE
+    CPUs, not only the first one.
+  * count each device once in the used disk space, btrfs subvolumes and
+    bind mounts list the same device many times.
+  * drop the kernel version from the GLX renderer, the first line shows
+    it already.
+  * show the Mesa version as the GLX version, the direct rendering value
+    took its place before.
+  * show the used disk space against the size of the filesystems, not of
+    the disks, so RAID and LVM are taken into account.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 

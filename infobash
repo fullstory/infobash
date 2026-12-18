@@ -82,7 +82,7 @@ FL2=''
 # user@host $ ARR=($'\x01'"one two" three four); echo ${ARR[0]} | hd -v
 # 00000000  01 01 6f 6e 65 20 74 77  6f 0a                    |..one two.|
 NORMALBANS=(corporation communications technologies technology group and subsidiaries $'\2'"\<ltd\>" ltd. $'\2'"\<inc\>" inc. $'\2'\<co\> co. "(tm)" "(r)" $'\2'"\(rev ..\)")
-CPUBANS=(cpu processor $'\2'"[0-9.]+ *[MmGg][Hh][Zz]")
+CPUBANS=(cpu processor $'\2'"(@ *)?[0-9.]+ *[MmGg][Hh][Zz]")
 XPATH="/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin" # Extra path variable to make execute failures less likely, merged below
 PARAMLIMIT=30	# This is a variable that controls how many parameters infobash will parse in a /proc/<pid>/cmdline file before stopping.
 CRAP=0		# New parameter

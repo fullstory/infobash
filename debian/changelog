@@ -12,6 +12,7 @@ infobash (3.70) UNRELEASED; urgency=medium
   * count /dev/dm-N in the used disk space, df shows LUKS and LVM
     volumes that way.
   * leave out the CPU cache when its size is unknown.
+  * drop the @ left over from the clock in Intel CPU names.
 
  -- Stefan Lippers-Hollmann <s.l-h@gmx.de>  Fri, 18 Dec 2026 11:00:24 +0100
 
